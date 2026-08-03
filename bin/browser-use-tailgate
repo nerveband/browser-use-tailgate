@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CONFIG_FILE="${BROWSER_USE_TAILGATE_CONFIG:-$HOME/.config/browser-use-tailgate/config.env}"
+[[ -r "$CONFIG_FILE" ]] && source "$CONFIG_FILE"
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/browser-use-tailgate"
+PROFILE_DIR="$STATE_DIR/chrome-profile"
+CONTROL_SOCKET="$STATE_DIR/ssh-control"
+PID_FILE="$STATE_DIR/chrome.pid"
+LOG_FILE="$STATE_DIR/chrome.log"
+SOCKS_PORT="${TAILGATE_SOCKS_PORT:-1055}"
+CDP_PORT="${TAILGATE_CDP_PORT:-9333}"
+SSH_TARGET="${TAILGATE_SSH_TARGET:-}"
+
+[[ -n "$SSH_TARGET" ]] || { printf 'Set TAILGATE_SSH_TARGET in %s.\n' "$CONFIG_FILE" >&2; exit 2; }
+mkdir -p "$STATE_DIR" "$PROFILE_DIR"
+chmod 700 "$STATE_DIR" "$PROFILE_DIR"
+
+find_chromium() {
+  if [[ -n "${BROWSER_USE_CHROME:-}" && -x "$BROWSER_USE_CHROME" ]]; then printf '%s\n' "$BROWSER_USE_CHROME"; return; fi
+  local candidate
+  candidate=$(find "$HOME/.cache/ms-playwright" -type f -path '*/chrome-linux64/chrome' -perm -u+x -print 2>/dev/null | sort -V | tail -n 1)
+  [[ -n "$candidate" ]] || { printf 'No Chromium found. Set BROWSER_USE_CHROME.\n' >&2; return 1; }
+  printf '%s\n' "$candidate"
+}
+
+tunnel_running() { ssh -S "$CONTROL_SOCKET" -O check "$SSH_TARGET" >/dev/null 2>&1; }
+
+start_tunnel() {
+  tunnel_running && return
+  rm -f "$CONTROL_SOCKET"
+  ssh -M -S "$CONTROL_SOCKET" -fN -o BatchMode=yes -o StrictHostKeyChecking=yes \
+    -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+    -D "127.0.0.1:$SOCKS_PORT" "$SSH_TARGET"
+  for _ in {1..20}; do
+    curl -sf --max-time 3 --socks5-hostname "127.0.0.1:$SOCKS_PORT" https://api.ipify.org >/dev/null && return
+    sleep .25
+  done
+  printf 'SOCKS tunnel did not become ready.\n' >&2
+  return 1
+}
+
+chrome_running() { curl -sf --max-time 1 "http://127.0.0.1:$CDP_PORT/json/version" >/dev/null; }
+
+start_chrome() {
+  chrome_running && return
+  local chromium
+  chromium=$(find_chromium)
+  nohup "$chromium" --headless=new --no-sandbox --disable-gpu --no-first-run \
+    --no-default-browser-check --remote-debugging-address=127.0.0.1 \
+    --remote-debugging-port="$CDP_PORT" --user-data-dir="$PROFILE_DIR" \
+    --proxy-server="socks5://127.0.0.1:$SOCKS_PORT" --proxy-bypass-list="<-loopback>" \
+    about:blank >"$LOG_FILE" 2>&1 &
+  printf '%s\n' "$!" >"$PID_FILE"
+  chmod 600 "$PID_FILE" "$LOG_FILE"
+  for _ in {1..40}; do chrome_running && return; sleep .25; done
+  printf 'Tailgate Chromium failed to expose CDP. See %s.\n' "$LOG_FILE" >&2
+  return 1
+}
+
+stop_all() {
+  BU_NAME=tailgate browser-harness --reload >/dev/null 2>&1 || true
+  if [[ -f "$PID_FILE" ]]; then
+    pid=$(cat "$PID_FILE")
+    [[ "$pid" =~ ^[0-9]+$ ]] && kill "$pid" 2>/dev/null || true
+    rm -f "$PID_FILE"
+  fi
+  tunnel_running && ssh -S "$CONTROL_SOCKET" -O exit "$SSH_TARGET" >/dev/null 2>&1 || true
+  rm -f "$CONTROL_SOCKET"
+}
+
+show_status() {
+  direct=$(curl -sf --max-time 5 https://api.ipify.org || printf unavailable)
+  routed=unavailable
+  tunnel_running && routed=$(curl -sf --max-time 5 --socks5-hostname "127.0.0.1:$SOCKS_PORT" https://api.ipify.org || printf unavailable)
+  printf 'tunnel=%s\nchrome=%s\ndirect_ip=%s\ntailgate_ip=%s\n' \
+    "$(tunnel_running && printf running || printf stopped)" \
+    "$(chrome_running && printf running || printf stopped)" "$direct" "$routed"
+}
+
+case "${1:-}" in
+  --stop) stop_all; printf 'Tailgate browser and tunnel stopped.\n'; exit 0 ;;
+  --status) show_status; exit 0 ;;
+esac
+
+start_tunnel
+start_chrome
+export BU_NAME=tailgate BU_CDP_URL="http://127.0.0.1:$CDP_PORT"
+exec browser-harness "$@"

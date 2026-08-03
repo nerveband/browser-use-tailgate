@@ -1,0 +1,18 @@
+{
+  "name": "browser-use-tailgate",
+  "version": "0.1.0",
+  "description": "Route only Browser Use traffic through a remote SSH exit host without changing the machine's default route.",
+  "author": {
+    "name": "wavedepth"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Browser Use Tailgate",
+    "shortDescription": "Per-browser SSH and Tailscale egress.",
+    "longDescription": "Adds normal and tailgate Browser Use commands, isolated Chromium profiles, status checks, and safe cleanup without changing host routing.",
+    "developerName": "wavedepth",
+    "category": "Developer Tools",
+    "capabilities": ["Browser automation", "SSH SOCKS egress", "Tailscale-compatible routing"],
+    "defaultPrompt": "Use Browser Use normally, or route only the browser through my configured tailgate when the direct IP is blocked."
+  }
+}

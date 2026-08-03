@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#07100d;color:#f4f7f5;font-family:Inter,ui-sans-serif,system-ui,sans-serif}#root{position:relative;width:1920px;height:1080px;background:radial-gradient(circle at 72% 5%,#173c31 0,#0a1813 38%,#050a08 100%)}.scene{position:absolute;inset:0;padding:84px 112px}.eyebrow{color:#89f0be;font:700 22px/1 ui-monospace,SFMono-Regular,monospace;letter-spacing:.14em;text-transform:uppercase}.hero{display:flex;flex-direction:column;justify-content:center}.hero h1{font-size:112px;line-height:.92;letter-spacing:-.065em;margin:28px 0 34px;max-width:1500px}.hero h1 em{font-style:normal;color:#89f0be}.hero p{font-size:36px;color:#aabbb3;margin:0;max-width:1040px;line-height:1.4}.pill{position:absolute;right:112px;top:84px;border:1px solid #315548;border-radius:999px;padding:14px 22px;color:#b8d1c5;font:600 20px ui-monospace,monospace}.terminal{padding-top:70px}.window{margin-top:48px;width:1500px;height:730px;border:1px solid #2e493f;border-radius:22px;background:#07100ded;box-shadow:0 40px 100px #0008;overflow:hidden}.bar{height:74px;background:#111d19;border-bottom:1px solid #263b33;display:flex;align-items:center;padding:0 28px;gap:12px}.dot{width:16px;height:16px;border-radius:50%;background:#32473f}.dot:first-child{background:#ff6b68}.dot:nth-child(2){background:#f3c657}.dot:nth-child(3){background:#65ce89}.term{padding:42px 52px;font:500 31px/1.65 ui-monospace,SFMono-Regular,monospace}.prompt{color:#89f0be}.muted{color:#738b80}.good{color:#dffcef}.cursor{display:inline-block;width:17px;height:34px;background:#89f0be;vertical-align:-6px}.diagram h2,.final h2{font-size:70px;letter-spacing:-.045em;margin:24px 0 58px}.flow{display:flex;align-items:center;gap:18px}.node{width:258px;min-height:150px;padding:28px 24px;border:1px solid #35594b;border-radius:18px;background:#0d1b16;display:flex;flex-direction:column;justify-content:center}.node strong{font-size:27px}.node span{font-size:19px;color:#91a99d;margin-top:10px}.arrow{font-size:44px;color:#89f0be}.route{height:8px;background:#89f0be;width:0;border-radius:99px;margin:48px 0 34px}.direct{border:1px solid #273b33;border-radius:16px;padding:24px 30px;color:#a8bab1;font:500 25px ui-monospace,monospace;display:inline-block}.direct b{color:#f4f7f5}.final{display:flex;flex-direction:column;justify-content:center}.checks{display:grid;grid-template-columns:1fr 1fr;gap:22px;width:1150px}.check{font-size:28px;background:#0d1b16;border:1px solid #2c493e;border-radius:16px;padding:27px}.check::before{content:'✓';color:#89f0be;margin-right:16px}.install{margin-top:54px;background:#030706;border:1px solid #35594b;border-radius:16px;padding:28px 36px;width:1150px;font:500 27px ui-monospace,monospace;color:#d8e8e0}.brand{position:absolute;right:112px;bottom:84px;color:#6f8379;font:600 20px ui-monospace,monospace}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="36" data-width="1920" data-height="1080">
+  <section class="clip scene hero" id="hero" data-start="0" data-duration="6" data-track-index="1">
+    <div class="eyebrow">Browser Use Tailgate</div><div class="pill">open source · local first</div>
+    <h1>Route the <em>browser.</em><br>Not the box.</h1>
+    <p>Opt-in SSH and Tailscale egress for one isolated Chromium. Everything else stays direct.</p>
+  </section>
+  <section class="clip scene terminal" id="terminal" data-start="6" data-duration="12" data-track-index="1">
+    <div class="eyebrow">Same command · explicit switch</div>
+    <div class="window"><div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+      <div class="term">
+        <div class="line" id="l1"><span class="prompt">$</span> browser-use --status</div>
+        <div class="line muted" id="l2">chrome=running<br>direct_ip=203.0.113.10</div>
+        <div class="line" id="l3"><span class="prompt">$</span> browser-use --tailgate --status</div>
+        <div class="line good" id="l4">tunnel=running<br>tailgate_ip=198.51.100.24</div>
+        <div class="line" id="l5"><span class="prompt">$</span> browser-use --tailgate <span class="cursor"></span></div>
+      </div>
+    </div>
+  </section>
+  <section class="clip scene diagram" id="diagram" data-start="18" data-duration="11" data-track-index="1">
+    <div class="eyebrow">The traffic path</div><h2>One browser gets a different exit.</h2>
+    <div class="flow"><div class="node"><strong>Browser Use</strong><span>automation task</span></div><div class="arrow">→</div><div class="node"><strong>Chromium</strong><span>isolated profile</span></div><div class="arrow">→</div><div class="node"><strong>SOCKS5</strong><span>loopback only</span></div><div class="arrow">→</div><div class="node"><strong>SSH + Tailscale</strong><span>encrypted tunnel</span></div><div class="arrow">→</div><div class="node"><strong>Exit host</strong><span>internet egress</span></div></div>
+    <div class="route" id="route"></div><div class="direct"><b>Git · Docker · Codex · system traffic</b> → direct internet (unchanged)</div>
+  </section>
+  <section class="clip scene final" id="final" data-start="29" data-duration="7" data-track-index="1">
+    <div class="eyebrow">No Browser Use fork</div><h2>A thin wrapper. Easy to audit.<br>Easy to remove.</h2>
+    <div class="checks"><div class="check">Loopback-only CDP and proxy</div><div class="check">Separate direct and routed profiles</div><div class="check">Strict key-only SSH</div><div class="check">Optional daily dependency updates</div></div>
+    <div class="install"><span class="prompt">$</span> ./scripts/install.sh --ssh-target my-exit-host</div><div class="brand">github.com/nerveband/browser-use-tailgate</div>
+  </section>
+</div>
+<script>
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+tl.from('#hero .eyebrow,#hero h1,#hero p,#hero .pill',{y:34,opacity:0,duration:.8,stagger:.12,ease:'power3.out'},.2);
+tl.fromTo('#terminal',{opacity:0},{opacity:1,duration:.45},6);
+tl.from('#terminal .window',{y:55,scale:.98,opacity:0,duration:.8,ease:'power3.out'},6.15);
+tl.from('#l1,#l2,#l3,#l4,#l5',{opacity:0,y:10,duration:.25,stagger:1.45,ease:'none'},7);
+tl.to('.cursor',{opacity:0,duration:.45,repeat:5,yoyo:true,ease:'steps(1)'},14.5);
+tl.fromTo('#diagram',{opacity:0},{opacity:1,duration:.45},18);
+tl.from('#diagram h2',{y:24,opacity:0,duration:.6},18.25);
+tl.from('.node,.arrow',{x:-22,opacity:0,duration:.45,stagger:.18,ease:'power2.out'},18.8);
+tl.to('#route',{width:1540,duration:2.4,ease:'power2.inOut'},21);
+tl.from('.direct',{y:20,opacity:0,duration:.6},23.4);
+tl.fromTo('#final',{opacity:0},{opacity:1,duration:.45},29);
+tl.from('#final .eyebrow,#final h2,.check,.install,.brand',{y:24,opacity:0,duration:.55,stagger:.12,ease:'power2.out'},29.2);
+window.__timelines.main=tl;
+</script>
+</body>
+</html>

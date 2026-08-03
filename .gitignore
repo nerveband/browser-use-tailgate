@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+video/dist/
+video/.hyperframes/
+video/snapshots/
+*.log
+video/node_modules/
+video/.local-bin/
+video/renders/
+video/qa/
